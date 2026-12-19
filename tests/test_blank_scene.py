@@ -5,6 +5,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from blank_scene import BlankSceneDocument
+from stagemix import SceneDocument
 
 
 class BlankSceneDocumentTests(unittest.TestCase):
@@ -41,6 +42,11 @@ class BlankSceneDocumentTests(unittest.TestCase):
         for line in self.doc.lines:
             if "/eq/" in line:
                 self.assertEqual(float(line.split()[3]), 0.0)
+
+    def test_scene_reader_accepts_generated_scoped_scn(self):
+        parsed = SceneDocument(self.doc.data)
+        self.assertEqual(len(parsed.channels()), 32)
+        self.assertEqual(parsed.channel(1)["name"], "")
 
     def test_validation_and_file_roundtrip(self):
         self.assertEqual(self.doc.validate(), [])
