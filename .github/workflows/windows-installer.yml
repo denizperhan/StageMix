@@ -31,7 +31,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Build Windows executable
-        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name StageMix src\stagemix.py
+        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name StageMix src\stagemix_visual.py
 
       - name: Build installer
         shell: pwsh
