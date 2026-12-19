@@ -315,7 +315,7 @@ class StageMixApp(tk.Tk):
         super().__init__()
         self.title(f"StageMix Offline Editor {APP_VERSION}")
         self.geometry("1480x930"); self.minsize(1120,760); self.configure(bg=self.BG)
-        self.doc=None; self.selected=1; self.building=False; self.blank=BlankSession(); self.blank_doc=BlankSceneDocument.create(); self.section_key='inputs'
+        self.doc=SceneDocument(BlankSceneDocument.create().data); self.is_blank=True; self.selected=1; self.building=False; self.blank=BlankSession(); self.section_key='inputs'
         self.style(); self.shell()
         self.status.configure(text="Boş oturum hazır · 32 input, 16 bus, 6 matrix ve Main L/R. SCN içe aktarma isteğe bağlı.")
 
@@ -363,7 +363,7 @@ class StageMixApp(tk.Tk):
         ttk.Label(left,text="32 INPUTS · 16 BUSES · 6 MATRIX · MAIN L/R",style="Muted.TLabel").pack(anchor="w",pady=(10,0))
         self.populate_blank_tree()
         self.tree.selection_set("1")
-        self.render_blank(1)
+        self.render(1)
 
     def populate_blank_tree(self):
         self.tree.delete(*self.tree.get_children())
@@ -377,7 +377,8 @@ class StageMixApp(tk.Tk):
         self.section_key={"Input Channels":"inputs","Mix Buses":"buses","Matrices":"matrices","Main L/R":"main_lr"}[self.section_var.get()]
         self.populate_blank_tree()
         self.tree.selection_set("1")
-        self.render_blank(1)
+        if self.section_key=="inputs": self.render(1)
+        else: self.render_blank(1)
 
     def render_blank(self,n):
         self.selected=n
@@ -398,7 +399,7 @@ class StageMixApp(tk.Tk):
                     try:
                         gain=float(v.get())
                         self.blank.set_main_geq_band(band,gain)
-                        self.blank_doc.set_main_geq_band(band,gain)
+                        self.doc.set_main_geq_band(band,gain)
                         self.status.configure(text=f"Main L/R GEQ band {band}: {gain:+.1f} dB")
                     except ValueError as e: messagebox.showerror("GEQ değeri geçersiz",str(e))
                 spin.bind("<Return>",lambda e,fn=apply:fn()); spin.bind("<FocusOut>",lambda e,fn=apply:fn())
@@ -416,7 +417,7 @@ class StageMixApp(tk.Tk):
 
     def reset_blank_geq(self):
         self.blank.reset_main_geq()
-        self.blank_doc=BlankSceneDocument.create()
+        self.doc.reset_main_geq()
         self.render_blank(1)
         self.status.configure(text="Main L/R 31-band GEQ sıfırlandı.")
 
@@ -431,7 +432,7 @@ class StageMixApp(tk.Tk):
         try:
             doc=SceneDocument(Path(path).read_bytes(),path); channels=doc.channels()
             if not channels: raise ValueError("X32 input kanalları bulunamadı.")
-            self.doc=doc; self.section_key="inputs"; self.section_var.set("Input Channels"); self.tree.delete(*self.tree.get_children())
+            self.doc=doc; self.is_blank=False; self.section_key="inputs"; self.section_var.set("Input Channels"); self.tree.delete(*self.tree.get_children())
             for c in channels:
                 self.tree.insert("","end",iid=str(c["number"]),values=(
                     f'{c["number"]:02d}  {c["name"]}',
@@ -445,8 +446,8 @@ class StageMixApp(tk.Tk):
         sel=self.tree.selection()
         if sel:
             self.selected=int(sel[0])
-            if self.doc is None: self.render_blank(self.selected)
-            else: self.render(self.selected)
+            if self.section_key=="inputs": self.render(self.selected)
+            else: self.render_blank(self.selected)
 
     def render(self,n):
         if self.doc is None:
@@ -607,7 +608,7 @@ class StageMixApp(tk.Tk):
         ttk.Button(win,text="Uygula",command=apply).pack(pady=10);entry.bind("<Return>",lambda e:apply())
 
     def save_as(self):
-        target=self.doc if self.doc is not None else self.blank_doc
+        target=self.doc
         default_name=Path(target.path or ("show.scn" if self.doc is not None else "STAGEMIX_BLANK.scn")).stem+"_edited.scn"
         path=filedialog.asksaveasfilename(defaultextension=".scn",initialfile=default_name,filetypes=[("X32 Scene","*.scn")])
         if not path:return
