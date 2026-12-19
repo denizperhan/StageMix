@@ -595,27 +595,25 @@ class StageMixApp(tk.Tk):
         ttk.Button(win,text="Uygula",command=apply).pack(pady=10);entry.bind("<Return>",lambda e:apply())
 
     def save_as(self):
-        if not self.doc:
-            messagebox.showinfo("Boş oturum", "Boş oturum için geçerli X32 .scn üretimi henüz tamamlanmadı. Mevcut sahne dosyası açarak düzenleyebilirsiniz.")
-            return
-        path=filedialog.asksaveasfilename(defaultextension=".scn",initialfile=Path(self.doc.path or "show.scn").stem+"_edited.scn",filetypes=[("X32 Scene","*.scn")])
+        target=self.doc if self.doc is not None else self.blank_doc
+        default_name=Path(target.path or ("show.scn" if self.doc is not None else "STAGEMIX_BLANK.scn")).stem+"_edited.scn"
+        path=filedialog.asksaveasfilename(defaultextension=".scn",initialfile=default_name,filetypes=[("X32 Scene","*.scn")])
         if not path:return
         try:
-            size=self.doc.save_verified(path);self.doc.path=path
-            messagebox.showinfo("Kaydedildi",f"SCN yazıldı ve yeniden okundu: {size:,} byte.\nBu test mikser firmware uyumluluğunu garanti etmez.")
+            size=target.save_verified(path);target.path=path
+            messagebox.showinfo("Kaydedildi",f"SCN yazıldı ve yeniden okundu: {size:,} byte.\nDosya strip ayarlarını ve Main L/R GEQ insertini içerir; global routing, output patch ve DCA'yı resetlemez. Firmware uyumluluğu gerçek mikserde doğrulanmalıdır.")
             self.status.configure(text=f"Kaydedildi ve yeniden okundu · {path}")
         except Exception as e:messagebox.showerror("Kaydetme hatası",str(e))
 
     def export_usb(self):
-        if not self.doc:
-            messagebox.showinfo("Boş oturum", "Boş oturum USB aktarımı henüz desteklenmiyor; tam X32 .scn üreticisi geliştirme aşamasında.")
-            return
+        target=self.doc if self.doc is not None else self.blank_doc
         folder=filedialog.askdirectory(title="USB hedef klasörü")
         if not folder:return
-        name=re.sub(r"[^A-Za-z0-9_-]","_",Path(self.doc.path or "STAGEMIX.scn").stem)[:16] or "STAGEMIX"
+        base=Path(target.path or ("STAGEMIX.scn" if self.doc is not None else "STAGEMIX_BLANK.scn")).stem
+        name=re.sub(r"[^A-Za-z0-9_-]","_",base)[:16] or "STAGEMIX"
         path=str(Path(folder)/(name+"_01.scn"))
         try:
-            size=self.doc.save_verified(path);messagebox.showinfo("USB aktarımı",f"Dosya yazıldı ve yeniden okundu: {size:,} byte.\nUSB show klasör yapısı henüz gerçek konsolda doğrulanmadı.")
+            size=target.save_verified(path);messagebox.showinfo("USB aktarımı",f"Dosya yazıldı ve yeniden okundu: {size:,} byte.\nStrip ayarlarıyla sınırlıdır; global routing, output patch ve DCA resetlenmez. USB ve firmware davranışı gerçek konsolda doğrulanmalıdır.")
         except Exception as e:messagebox.showerror("USB aktarım hatası",str(e))
 
 
