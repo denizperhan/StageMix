@@ -413,7 +413,7 @@ class StageMixApp(tk.Tk):
         try:
             doc=SceneDocument(Path(path).read_bytes(),path); channels=doc.channels()
             if not channels: raise ValueError("X32 input kanalları bulunamadı.")
-            self.doc=doc; self.tree.delete(*self.tree.get_children())
+            self.doc=doc; self.section_key="inputs"; self.section_var.set("Input Channels"); self.tree.delete(*self.tree.get_children())
             for c in channels:
                 self.tree.insert("","end",iid=str(c["number"]),values=(
                     f'{c["number"]:02d}  {c["name"]}',
@@ -589,7 +589,9 @@ class StageMixApp(tk.Tk):
         ttk.Button(win,text="Uygula",command=apply).pack(pady=10);entry.bind("<Return>",lambda e:apply())
 
     def save_as(self):
-        if not self.doc:return
+        if not self.doc:
+            messagebox.showinfo("Boş oturum", "Boş oturum için geçerli X32 .scn üretimi henüz tamamlanmadı. Mevcut sahne dosyası açarak düzenleyebilirsiniz.")
+            return
         path=filedialog.asksaveasfilename(defaultextension=".scn",initialfile=Path(self.doc.path or "show.scn").stem+"_edited.scn",filetypes=[("X32 Scene","*.scn")])
         if not path:return
         try:
@@ -599,7 +601,9 @@ class StageMixApp(tk.Tk):
         except Exception as e:messagebox.showerror("Kaydetme hatası",str(e))
 
     def export_usb(self):
-        if not self.doc:return
+        if not self.doc:
+            messagebox.showinfo("Boş oturum", "Boş oturum USB aktarımı henüz desteklenmiyor; tam X32 .scn üreticisi geliştirme aşamasında.")
+            return
         folder=filedialog.askdirectory(title="USB hedef klasörü")
         if not folder:return
         name=re.sub(r"[^A-Za-z0-9_-]","_",Path(self.doc.path or "STAGEMIX.scn").stem)[:16] or "STAGEMIX"
