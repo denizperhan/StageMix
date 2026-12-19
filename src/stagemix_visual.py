@@ -10,6 +10,7 @@ from blank_scene import BlankSceneDocument
 APP_VERSION = "0.5.0"
 RATIOS = (1.1, 1.3, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10.0, 20.0, 100.0)
 MODES = ("LCut", "LShv", "PEQ", "VEQ", "HShv", "HCut")
+GEQ_FREQUENCIES = ("20", "25", "31.5", "40", "50", "63", "80", "100", "125", "160", "200", "250", "315", "400", "500", "630", "800", "1k", "1k25", "1k6", "2k", "2k5", "3k15", "4k", "5k", "6k3", "8k", "10k", "12k5", "16k", "20k")
 
 
 def parse_freq(value):
@@ -378,7 +379,7 @@ class StageMixApp(tk.Tk):
             grid=tk.Frame(self.work,bg=self.PANEL); grid.pack(anchor="w")
             for i,gain in enumerate(self.blank.geq_main_lr,1):
                 cell=tk.Frame(grid,bg=self.CARD,padx=5,pady=5); cell.grid(row=(i-1)//8,column=(i-1)%8,padx=3,pady=3)
-                tk.Label(cell,text=f"BAND {i:02d}",bg=self.CARD,fg=self.MUTED).pack()
+                tk.Label(cell,text=GEQ_FREQUENCIES[i-1],bg=self.CARD,fg=self.MUTED).pack()
                 var=tk.StringVar(value=f"{gain:.1f}")
                 spin=ttk.Spinbox(cell,textvariable=var,from_=-15,to=15,increment=.5,width=6)
                 spin.pack()
