@@ -12,7 +12,7 @@ Open the repository's **Actions** tab, choose the latest successful **Build Stag
 - Shows 32 input channels, 16 mix buses, 6 matrices and Main L/R in separate sections.
 - Displays neutral EQ gain starting values; Main L/R has a 31-band stereo GEQ insert, with all 31 bands and master at 0 dB.
 - Save As and USB export create a partial neutral SCN for the requested channel strips.
-- Existing `.scn` import and input-channel editing remain available.
+- Input-channel EQ, low-cut and dynamics controls are available immediately in the blank session; opening an existing `.scn` remains optional.
 
 **Blank scene export:** Save As and USB export now generate a partial X32 `.scn` file containing explicit neutral strip blocks for all 32 inputs, 16 mix buses, 6 matrices and Main L/R. The Main L/R strip is assigned a stereo 31-band GEQ insert in FX5; its 31 bands and master gain start at 0 dB. Matrix insert sections remain OFF and do not receive a GEQ.
 
