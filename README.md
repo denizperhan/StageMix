@@ -1,10 +1,22 @@
-# StageMix Offline Editor — Windows MVP 0.4.0
+# StageMix Offline Editor — Development 0.5.0
 
-StageMix is an offline Windows desktop prototype for preparing Behringer X32 input-channel scenes without a connected console.
+StageMix is an offline Windows desktop prototype. The current development branch adds a neutral workspace inventory for X32 inputs, buses, matrices and Main L/R.
 
 ## Download
 
 Open the repository's **Actions** tab, choose the latest successful **Build StageMix Windows Installer** run and download the `StageMix-Windows-Setup` artifact. Extract the ZIP and run `StageMix-Setup.exe`.
+
+## 0.5.0 development features
+
+- Starts in a blank workspace without requiring an existing `.scn` file.
+- Shows 32 input channels, 16 mix buses, 6 matrices and Main L/R in separate sections.
+- Displays neutral EQ gain starting values; Main L/R has a 31-band stereo GEQ insert, with all 31 bands and master at 0 dB.
+- Save As and USB export create a partial neutral SCN for the requested channel strips.
+- Input-channel EQ, low-cut and dynamics controls are available immediately in the blank session; opening an existing `.scn` remains optional.
+
+**Blank scene export:** Save As and USB export now generate a partial X32 `.scn` file containing explicit neutral strip blocks for all 32 inputs, 16 mix buses, 6 matrices and Main L/R. The Main L/R strip is assigned a stereo 31-band GEQ insert in FX5; its 31 bands and master gain start at 0 dB. Matrix insert sections remain OFF and do not receive a GEQ.
+
+**Scope limitation:** This file does not reset console-wide routing, output patching, headamps, DCAs, mute groups, FX send/return setup, or other show/global settings. It is not a whole-console factory reset or a complete show template. The generated format has been checked structurally and against the published X32 scene address/parameter syntax, but it has not yet been loaded on a physical X32 and cannot be described as hardware-verified. Use a duplicate console scene, not during a live event.
 
 ## 0.4.0 features
 
@@ -24,7 +36,7 @@ Open the repository's **Actions** tab, choose the latest successful **Build Stag
 
 ## X32 EQ layout
 
-X32 input channels have a four-band parametric EQ. Mix buses, matrices and main outputs use a six-band EQ. This release's visual editor covers the **four-band input-channel EQ** only; bus/matrix/main EQ pages are not yet implemented. The six-band `.chn` file supplied separately is not interpreted by this build.
+X32 input channels have a four-band parametric EQ. Mix buses, matrices and main outputs use a six-band EQ. This release's parameter editor covers the **four-band input-channel EQ** only; bus/matrix/main controls are neutral start-state views, not full parametric EQ editors. The six-band `.chn` file supplied separately is not interpreted by this build.
 
 ## Important limitations and safety
 

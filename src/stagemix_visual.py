@@ -4,10 +4,13 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from stagemix import SceneDocument as BaseSceneDocument
+from blank_session import BlankSession
+from blank_scene import BlankSceneDocument
 
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.5.0"
 RATIOS = (1.1, 1.3, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10.0, 20.0, 100.0)
 MODES = ("LCut", "LShv", "PEQ", "VEQ", "HShv", "HCut")
+GEQ_FREQUENCIES = ("20", "25", "31.5", "40", "50", "63", "80", "100", "125", "160", "200", "250", "315", "400", "500", "630", "800", "1k", "1k25", "1k6", "2k", "2k5", "3k15", "4k", "5k", "6k3", "8k", "10k", "12k5", "16k", "20k")
 
 
 def parse_freq(value):
@@ -103,6 +106,17 @@ class SceneDocument(BaseSceneDocument):
                 "threshold": float(t[5]), "ratio": float(t[6]), "knee": float(t[7]),
                 "makeup": float(t[8]), "attack": float(t[9]), "hold": float(t[10]),
                 "release": float(t[11]), "position": t[12].upper()}
+
+    def set_main_geq_band(self, band, gain_db):
+        if not 1 <= band <= 31:
+            raise ValueError("GEQ band must be between 1 and 31")
+        gain = float(gain_db)
+        if not -15.0 <= gain <= 15.0:
+            raise ValueError("GEQ gain must be between -15 and +15 dB")
+        self._replace_tokens("/fx/5/par", {band: f"{gain:+.1f}"})
+
+    def reset_main_geq(self):
+        self._replace_tokens("/fx/5/par", {index: "0.0" for index in range(1, 33)})
 
     def set_dynamics(self, channel, v):
         ratio = min(RATIOS, key=lambda x: abs(x - float(v["ratio"])))
@@ -301,9 +315,9 @@ class StageMixApp(tk.Tk):
         super().__init__()
         self.title(f"StageMix Offline Editor {APP_VERSION}")
         self.geometry("1480x930"); self.minsize(1120,760); self.configure(bg=self.BG)
-        self.doc=None; self.selected=1; self.building=False
+        self.doc=SceneDocument(BlankSceneDocument.create().data); self.is_blank=True; self.selected=1; self.building=False; self.blank=BlankSession(); self.section_key='inputs'
         self.style(); self.shell()
-        self.status.configure(text="Offline hazır · X32 SCN açın. EQ ve compressor parametrelerini düzenleyin.")
+        self.status.configure(text="Boş oturum hazır · 32 input, 16 bus, 6 matrix ve Main L/R. SCN içe aktarma isteğe bağlı.")
 
     def style(self):
         s=ttk.Style(self); s.theme_use("clam")
@@ -337,13 +351,78 @@ class StageMixApp(tk.Tk):
         pane=ttk.Panedwindow(self,orient="horizontal"); pane.pack(fill="both",expand=True,padx=12,pady=12)
         left=ttk.Frame(pane,style="Panel.TFrame",padding=10); self.work=ttk.Frame(pane,style="Panel.TFrame",padding=12)
         pane.add(left,weight=1); pane.add(self.work,weight=4)
-        ttk.Label(left,text="INPUT CHANNELS",style="Heading.TLabel").pack(anchor="w",pady=(2,10))
+        ttk.Label(left,text="MİKSER BÖLÜMÜ",style="Heading.TLabel").pack(anchor="w",pady=(2,6))
+        self.section_var=tk.StringVar(value="Input Channels")
+        self.section_box=ttk.Combobox(left,textvariable=self.section_var,state="readonly",values=("Input Channels","Mix Buses","Matrices","Main L/R"))
+        self.section_box.pack(fill="x",pady=(0,10)); self.section_box.bind("<<ComboboxSelected>>",self.change_section)
+        ttk.Label(left,text="KANALLAR",style="Muted.TLabel").pack(anchor="w",pady=(2,6))
         self.tree=ttk.Treeview(left,columns=("name","eq","dyn"),show="headings",selectmode="browse")
         for col,label,width in (("name","CHANNEL",155),("eq","EQ",42),("dyn","DYN",42)):
             self.tree.heading(col,text=label); self.tree.column(col,width=width,anchor="w" if col=="name" else "center",stretch=col=="name")
         self.tree.pack(fill="both",expand=True); self.tree.bind("<<TreeviewSelect>>",self.on_select)
-        ttk.Label(left,text="32 INPUTS · 16 MIX BUSES",style="Muted.TLabel").pack(anchor="w",pady=(10,0))
-        self.empty()
+        ttk.Label(left,text="32 INPUTS · 16 BUSES · 6 MATRIX · MAIN L/R",style="Muted.TLabel").pack(anchor="w",pady=(10,0))
+        self.populate_blank_tree()
+        self.tree.selection_set("1")
+        self.render(1)
+
+    def populate_blank_tree(self):
+        self.tree.delete(*self.tree.get_children())
+        counts={"inputs":32,"buses":16,"matrices":6,"main_lr":1}
+        labels={"inputs":"CH","buses":"BUS","matrices":"MTX","main_lr":"MAIN L/R"}
+        for n in range(1,counts[self.section_key]+1):
+            name=labels[self.section_key] if self.section_key=="main_lr" else f"{labels[self.section_key]} {n:02d}"
+            self.tree.insert("","end",iid=str(n),values=(name,"0 dB","OFF"))
+
+    def change_section(self,_event=None):
+        self.section_key={"Input Channels":"inputs","Mix Buses":"buses","Matrices":"matrices","Main L/R":"main_lr"}[self.section_var.get()]
+        self.populate_blank_tree()
+        self.tree.selection_set("1")
+        if self.section_key=="inputs": self.render(1)
+        else: self.render_blank(1)
+
+    def render_blank(self,n):
+        self.selected=n
+        for w in self.work.winfo_children(): w.destroy()
+        labels={"inputs":f"INPUT CHANNEL {n:02d}","buses":f"MIX BUS {n:02d}","matrices":f"MATRIX {n:02d}","main_lr":"MAIN L/R"}
+        tk.Label(self.work,text=labels[self.section_key],bg=self.PANEL,fg="white",font=("Segoe UI Semibold",19)).pack(anchor="w",pady=8)
+        tk.Label(self.work,text=("BOŞ OTURUM · NÖTR BAŞLANGIÇ" if self.is_blank else "SCN AÇILDI · BU BÖLÜM GÖRSEL EDİTÖRDE HENÜZ DESTEKLENMİYOR"),bg=self.PANEL,fg="#81d7ca",font=("Segoe UI Semibold",11)).pack(anchor="w",pady=6)
+        if not self.is_blank:
+            ttk.Label(self.work,text="Açılan SCN dosyasındaki bus, matrix ve Main L/R parametre görünümü henüz desteklenmiyor. Bu dosyanın ilgili satırları değiştirilmeden korunur.",style="Muted.TLabel",wraplength=850).pack(anchor="w",pady=12)
+            return
+        if self.section_key=="main_lr":
+            tk.Label(self.work,text="31-BAND GRAPHIC EQ · MAIN L/R",bg=self.PANEL,fg=self.FG,font=("Segoe UI Semibold",12)).pack(anchor="w",pady=8)
+            grid=tk.Frame(self.work,bg=self.PANEL); grid.pack(anchor="w")
+            for i,gain in enumerate(self.blank.geq_main_lr,1):
+                cell=tk.Frame(grid,bg=self.CARD,padx=5,pady=5); cell.grid(row=(i-1)//8,column=(i-1)%8,padx=3,pady=3)
+                tk.Label(cell,text=GEQ_FREQUENCIES[i-1],bg=self.CARD,fg=self.MUTED).pack()
+                var=tk.StringVar(value=f"{gain:.1f}")
+                spin=ttk.Spinbox(cell,textvariable=var,from_=-15,to=15,increment=.5,width=6)
+                spin.pack()
+                def apply(v=var,band=i):
+                    try:
+                        gain=float(v.get())
+                        self.blank.set_main_geq_band(band,gain)
+                        self.doc.set_main_geq_band(band,gain)
+                        self.status.configure(text=f"Main L/R GEQ band {band}: {gain:+.1f} dB")
+                    except ValueError as e: messagebox.showerror("GEQ değeri geçersiz",str(e))
+                spin.bind("<Return>",lambda e,fn=apply:fn()); spin.bind("<FocusOut>",lambda e,fn=apply:fn())
+            ttk.Button(self.work,text="GEQ'yu 0 dB'ye sıfırla",command=self.reset_blank_geq).pack(anchor="w",pady=10)
+            ttk.Label(self.work,text="Matrix kanallarında insert GEQ bulunmaz.",style="Muted.TLabel").pack(anchor="w")
+        else:
+            bands=4 if self.section_key=="inputs" else 6
+            tk.Label(self.work,text=f"{bands}-BAND PARAMETRIC EQ · GAIN 0.0 dB",bg=self.PANEL,fg=self.FG,font=("Segoe UI Semibold",12)).pack(anchor="w",pady=8)
+            grid=tk.Frame(self.work,bg=self.PANEL); grid.pack(anchor="w")
+            for i in range(1,bands+1):
+                cell=tk.Frame(grid,bg=self.CARD,padx=12,pady=10); cell.grid(row=0,column=i-1,padx=4)
+                tk.Label(cell,text=f"BAND {i}",bg=self.CARD,fg=self.MUTED).pack()
+                tk.Label(cell,text="0.0 dB",bg=self.CARD,fg="#81d7ca",font=("Segoe UI Semibold",12)).pack(pady=4)
+        ttk.Label(self.work,text="SCN, seçili kanal gruplarının nötr strip ayarlarını taşır; console routing, output patch, DCA ve diğer show ayarlarını sıfırlamaz.",style="Muted.TLabel",wraplength=850).pack(anchor="w",pady=12)
+
+    def reset_blank_geq(self):
+        self.blank.reset_main_geq()
+        self.doc.reset_main_geq()
+        self.render_blank(1)
+        self.status.configure(text="Main L/R 31-band GEQ sıfırlandı.")
 
     def empty(self):
         for w in self.work.winfo_children(): w.destroy()
@@ -356,7 +435,7 @@ class StageMixApp(tk.Tk):
         try:
             doc=SceneDocument(Path(path).read_bytes(),path); channels=doc.channels()
             if not channels: raise ValueError("X32 input kanalları bulunamadı.")
-            self.doc=doc; self.tree.delete(*self.tree.get_children())
+            self.doc=doc; self.is_blank=False; self.section_key="inputs"; self.section_var.set("Input Channels"); self.tree.delete(*self.tree.get_children())
             for c in channels:
                 self.tree.insert("","end",iid=str(c["number"]),values=(
                     f'{c["number"]:02d}  {c["name"]}',
@@ -368,9 +447,15 @@ class StageMixApp(tk.Tk):
 
     def on_select(self,_=None):
         sel=self.tree.selection()
-        if sel:self.selected=int(sel[0]); self.render(self.selected)
+        if sel:
+            self.selected=int(sel[0])
+            if self.section_key=="inputs": self.render(self.selected)
+            else: self.render_blank(self.selected)
 
     def render(self,n):
+        if self.doc is None:
+            self.render_blank(n)
+            return
         self.selected=n; c=self.doc.channel(n)
         for w in self.work.winfo_children():w.destroy()
         head=tk.Frame(self.work,bg=self.PANEL); head.pack(fill="x",pady=(0,10))
@@ -526,23 +611,25 @@ class StageMixApp(tk.Tk):
         ttk.Button(win,text="Uygula",command=apply).pack(pady=10);entry.bind("<Return>",lambda e:apply())
 
     def save_as(self):
-        if not self.doc:return
-        path=filedialog.asksaveasfilename(defaultextension=".scn",initialfile=Path(self.doc.path or "show.scn").stem+"_edited.scn",filetypes=[("X32 Scene","*.scn")])
+        target=self.doc
+        default_name=Path(target.path or ("STAGEMIX_BLANK.scn" if self.is_blank else "show.scn")).stem+"_edited.scn"
+        path=filedialog.asksaveasfilename(defaultextension=".scn",initialfile=default_name,filetypes=[("X32 Scene","*.scn")])
         if not path:return
         try:
-            size=self.doc.save_verified(path);self.doc.path=path
-            messagebox.showinfo("Kaydedildi",f"SCN yazıldı ve yeniden okundu: {size:,} byte.\nBu test mikser firmware uyumluluğunu garanti etmez.")
+            size=target.save_verified(path);target.path=path
+            messagebox.showinfo("Kaydedildi",f"SCN yazıldı ve yeniden okundu: {size:,} byte.\nDosya strip ayarlarını ve Main L/R GEQ insertini içerir; global routing, output patch ve DCA'yı resetlemez. Firmware uyumluluğu gerçek mikserde doğrulanmalıdır.")
             self.status.configure(text=f"Kaydedildi ve yeniden okundu · {path}")
         except Exception as e:messagebox.showerror("Kaydetme hatası",str(e))
 
     def export_usb(self):
-        if not self.doc:return
+        target=self.doc
         folder=filedialog.askdirectory(title="USB hedef klasörü")
         if not folder:return
-        name=re.sub(r"[^A-Za-z0-9_-]","_",Path(self.doc.path or "STAGEMIX.scn").stem)[:16] or "STAGEMIX"
+        base=Path(target.path or ("STAGEMIX_BLANK.scn" if self.is_blank else "STAGEMIX.scn")).stem
+        name=re.sub(r"[^A-Za-z0-9_-]","_",base)[:16] or "STAGEMIX"
         path=str(Path(folder)/(name+"_01.scn"))
         try:
-            size=self.doc.save_verified(path);messagebox.showinfo("USB aktarımı",f"Dosya yazıldı ve yeniden okundu: {size:,} byte.\nUSB show klasör yapısı henüz gerçek konsolda doğrulanmadı.")
+            size=target.save_verified(path);messagebox.showinfo("USB aktarımı",f"Dosya yazıldı ve yeniden okundu: {size:,} byte.\nStrip ayarlarıyla sınırlıdır; global routing, output patch ve DCA resetlenmez. USB ve firmware davranışı gerçek konsolda doğrulanmalıdır.")
         except Exception as e:messagebox.showerror("USB aktarım hatası",str(e))
 
 
