@@ -19,6 +19,8 @@ class BlankSceneDocumentTests(unittest.TestCase):
         self.assertEqual(sum(x.startswith("/bus/") and "/config " in x for x in lines), 16)
         self.assertEqual(sum(x.startswith("/mtx/") and "/config " in x for x in lines), 6)
         self.assertIn('/main/st/config "" 66 WH', lines)
+        self.assertIn('/ch/01/mix/01 OFF -oo +0 EQ-> 0', lines)
+        self.assertIn('/ch/01/mix/09 OFF -oo +0 POST 0', lines)
 
     def test_main_lr_has_active_flat_stereo_geq_insert(self):
         lines = self.doc.lines
