@@ -53,7 +53,8 @@ def _input_lines(number: int) -> list[str]:
     lines.append(f"{p}/mix ON 0.0 ON +0 ON -oo")
     for bus in range(1, 17):
         if bus % 2:
-            lines.append(f"{p}/mix/{bus:02d} OFF -oo +0 POST 0")
+            tap = "EQ->" if bus <= 8 else "POST"
+            lines.append(f"{p}/mix/{bus:02d} OFF -oo +0 {tap} 0")
         else:
             lines.append(f"{p}/mix/{bus:02d} OFF -oo")
     lines.extend((f"{p}/grp %00000000 %000000", f"{p}/automix OFF +0.0"))
