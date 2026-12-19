@@ -107,6 +107,17 @@ class SceneDocument(BaseSceneDocument):
                 "makeup": float(t[8]), "attack": float(t[9]), "hold": float(t[10]),
                 "release": float(t[11]), "position": t[12].upper()}
 
+    def set_main_geq_band(self, band, gain_db):
+        if not 1 <= band <= 31:
+            raise ValueError("GEQ band must be between 1 and 31")
+        gain = float(gain_db)
+        if not -15.0 <= gain <= 15.0:
+            raise ValueError("GEQ gain must be between -15 and +15 dB")
+        self._replace_tokens("/fx/5/par", {band: f"{gain:+.1f}"})
+
+    def reset_main_geq(self):
+        self._replace_tokens("/fx/5/par", {index: "0.0" for index in range(1, 33)})
+
     def set_dynamics(self, channel, v):
         ratio = min(RATIOS, key=lambda x: abs(x - float(v["ratio"])))
         self._replace_tokens(f"/ch/{channel:02d}/dyn", {
