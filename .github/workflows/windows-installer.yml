@@ -1,0 +1,50 @@
+name: Build StageMix Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt
+          choco install innosetup --yes --no-progress
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build Windows executable
+        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name StageMix src\stagemix.py
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $compiler = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
+          & $compiler installer\StageMix.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+
+      - name: Publish installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StageMix-Windows-Setup
+          path: dist-installer/StageMix-Setup.exe
+          if-no-files-found: error
+          retention-days: 30
