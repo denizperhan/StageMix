@@ -1,10 +1,19 @@
-# StageMix Offline Editor — Windows MVP 0.4.0
+# StageMix Offline Editor — Development 0.5.0
 
-StageMix is an offline Windows desktop prototype for preparing Behringer X32 input-channel scenes without a connected console.
+StageMix is an offline Windows desktop prototype. The current development branch adds a neutral workspace inventory for X32 inputs, buses, matrices and Main L/R.
 
 ## Download
 
 Open the repository's **Actions** tab, choose the latest successful **Build StageMix Windows Installer** run and download the `StageMix-Windows-Setup` artifact. Extract the ZIP and run `StageMix-Setup.exe`.
+
+## 0.5.0 development features
+
+- Starts in a blank workspace without requiring an existing `.scn` file.
+- Shows 32 input channels, 16 mix buses, 6 matrices and Main L/R in separate sections.
+- Displays neutral EQ gain starting values; Main L/R has a 31-band GEQ control panel initialized to 0 dB.
+- Existing `.scn` import and input-channel editing remain available.
+
+**Important:** The blank workspace is currently an application-side model only. It is not yet serialized into a complete X32 `.scn` scene. Blank-workspace Save As / USB export is therefore not implemented, and the displayed bus/matrix/main controls are not full parameter editors.
 
 ## 0.4.0 features
 
