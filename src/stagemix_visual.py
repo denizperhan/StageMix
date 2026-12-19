@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from stagemix import SceneDocument as BaseSceneDocument
 from blank_session import BlankSession
+from blank_scene import BlankSceneDocument
 
 APP_VERSION = "0.5.0"
 RATIOS = (1.1, 1.3, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10.0, 20.0, 100.0)
@@ -302,7 +303,7 @@ class StageMixApp(tk.Tk):
         super().__init__()
         self.title(f"StageMix Offline Editor {APP_VERSION}")
         self.geometry("1480x930"); self.minsize(1120,760); self.configure(bg=self.BG)
-        self.doc=None; self.selected=1; self.building=False; self.blank=BlankSession(); self.section_key='inputs'
+        self.doc=None; self.selected=1; self.building=False; self.blank=BlankSession(); self.blank_doc=BlankSceneDocument.create(); self.section_key='inputs'
         self.style(); self.shell()
         self.status.configure(text="Boş oturum hazır · 32 input, 16 bus, 6 matrix ve Main L/R. SCN içe aktarma isteğe bağlı.")
 
@@ -382,7 +383,11 @@ class StageMixApp(tk.Tk):
                 spin=ttk.Spinbox(cell,textvariable=var,from_=-15,to=15,increment=.5,width=6)
                 spin.pack()
                 def apply(v=var,band=i):
-                    try: self.blank.set_main_geq_band(band,float(v.get()))
+                    try:
+                        gain=float(v.get())
+                        self.blank.set_main_geq_band(band,gain)
+                        self.blank_doc.set_main_geq_band(band,gain)
+                        self.status.configure(text=f"Main L/R GEQ band {band}: {gain:+.1f} dB")
                     except ValueError as e: messagebox.showerror("GEQ değeri geçersiz",str(e))
                 spin.bind("<Return>",lambda e,fn=apply:fn()); spin.bind("<FocusOut>",lambda e,fn=apply:fn())
             ttk.Button(self.work,text="GEQ'yu 0 dB'ye sıfırla",command=self.reset_blank_geq).pack(anchor="w",pady=10)
@@ -395,12 +400,13 @@ class StageMixApp(tk.Tk):
                 cell=tk.Frame(grid,bg=self.CARD,padx=12,pady=10); cell.grid(row=0,column=i-1,padx=4)
                 tk.Label(cell,text=f"BAND {i}",bg=self.CARD,fg=self.MUTED).pack()
                 tk.Label(cell,text="0.0 dB",bg=self.CARD,fg="#81d7ca",font=("Segoe UI Semibold",12)).pack(pady=4)
-        ttk.Label(self.work,text="Bu ekran nötr çalışma alanıdır; henüz X32 .scn dosyasına dönüştürülmez.",style="Muted.TLabel").pack(anchor="w",pady=12)
+        ttk.Label(self.work,text="SCN, seçili kanal gruplarının nötr strip ayarlarını taşır; console routing, output patch, DCA ve diğer show ayarlarını sıfırlamaz.",style="Muted.TLabel",wraplength=850).pack(anchor="w",pady=12)
 
     def reset_blank_geq(self):
         self.blank.reset_main_geq()
+        self.blank_doc=BlankSceneDocument.create()
         self.render_blank(1)
-        self.status.configure(text="Main L/R 31-band GEQ sıfırlandı · Henüz SCN dosyasına yazılmadı.")
+        self.status.configure(text="Main L/R 31-band GEQ sıfırlandı.")
 
     def empty(self):
         for w in self.work.winfo_children(): w.destroy()
