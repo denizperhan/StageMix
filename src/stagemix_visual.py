@@ -385,7 +385,10 @@ class StageMixApp(tk.Tk):
         for w in self.work.winfo_children(): w.destroy()
         labels={"inputs":f"INPUT CHANNEL {n:02d}","buses":f"MIX BUS {n:02d}","matrices":f"MATRIX {n:02d}","main_lr":"MAIN L/R"}
         tk.Label(self.work,text=labels[self.section_key],bg=self.PANEL,fg="white",font=("Segoe UI Semibold",19)).pack(anchor="w",pady=8)
-        tk.Label(self.work,text="BOŞ OTURUM · NÖTR BAŞLANGIÇ",bg=self.PANEL,fg="#81d7ca",font=("Segoe UI Semibold",11)).pack(anchor="w",pady=6)
+        tk.Label(self.work,text=("BOŞ OTURUM · NÖTR BAŞLANGIÇ" if self.is_blank else "SCN AÇILDI · BU BÖLÜM GÖRSEL EDİTÖRDE HENÜZ DESTEKLENMİYOR"),bg=self.PANEL,fg="#81d7ca",font=("Segoe UI Semibold",11)).pack(anchor="w",pady=6)
+        if not self.is_blank:
+            ttk.Label(self.work,text="Açılan SCN dosyasındaki bus, matrix ve Main L/R parametre görünümü henüz desteklenmiyor. Bu dosyanın ilgili satırları değiştirilmeden korunur.",style="Muted.TLabel",wraplength=850).pack(anchor="w",pady=12)
+            return
         if self.section_key=="main_lr":
             tk.Label(self.work,text="31-BAND GRAPHIC EQ · MAIN L/R",bg=self.PANEL,fg=self.FG,font=("Segoe UI Semibold",12)).pack(anchor="w",pady=8)
             grid=tk.Frame(self.work,bg=self.PANEL); grid.pack(anchor="w")
@@ -609,7 +612,7 @@ class StageMixApp(tk.Tk):
 
     def save_as(self):
         target=self.doc
-        default_name=Path(target.path or ("show.scn" if self.doc is not None else "STAGEMIX_BLANK.scn")).stem+"_edited.scn"
+        default_name=Path(target.path or ("STAGEMIX_BLANK.scn" if self.is_blank else "show.scn")).stem+"_edited.scn"
         path=filedialog.asksaveasfilename(defaultextension=".scn",initialfile=default_name,filetypes=[("X32 Scene","*.scn")])
         if not path:return
         try:
@@ -619,10 +622,10 @@ class StageMixApp(tk.Tk):
         except Exception as e:messagebox.showerror("Kaydetme hatası",str(e))
 
     def export_usb(self):
-        target=self.doc if self.doc is not None else self.blank_doc
+        target=self.doc
         folder=filedialog.askdirectory(title="USB hedef klasörü")
         if not folder:return
-        base=Path(target.path or ("STAGEMIX.scn" if self.doc is not None else "STAGEMIX_BLANK.scn")).stem
+        base=Path(target.path or ("STAGEMIX_BLANK.scn" if self.is_blank else "STAGEMIX.scn")).stem
         name=re.sub(r"[^A-Za-z0-9_-]","_",base)[:16] or "STAGEMIX"
         path=str(Path(folder)/(name+"_01.scn"))
         try:
