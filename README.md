@@ -10,10 +10,13 @@ Open the repository's **Actions** tab, choose the latest successful **Build Stag
 
 - Starts in a blank workspace without requiring an existing `.scn` file.
 - Shows 32 input channels, 16 mix buses, 6 matrices and Main L/R in separate sections.
-- Displays neutral EQ gain starting values; Main L/R has a 31-band GEQ control panel initialized to 0 dB.
+- Displays neutral EQ gain starting values; Main L/R has a 31-band stereo GEQ insert, with all 31 bands and master at 0 dB.
+- Save As and USB export create a partial neutral SCN for the requested channel strips.
 - Existing `.scn` import and input-channel editing remain available.
 
-**Important:** The blank workspace is currently an application-side model only. It is not yet serialized into a complete X32 `.scn` scene. Blank-workspace Save As / USB export is therefore not implemented, and the displayed bus/matrix/main controls are not full parameter editors.
+**Blank scene export:** Save As and USB export now generate a partial X32 `.scn` file containing explicit neutral strip blocks for all 32 inputs, 16 mix buses, 6 matrices and Main L/R. The Main L/R strip is assigned a stereo 31-band GEQ insert in FX5; its 31 bands and master gain start at 0 dB. Matrix insert sections remain OFF and do not receive a GEQ.
+
+**Scope limitation:** This file does not reset console-wide routing, output patching, headamps, DCAs, mute groups, FX send/return setup, or other show/global settings. It is not a whole-console factory reset or a complete show template. The generated format has been checked structurally and against the published X32 scene address/parameter syntax, but it has not yet been loaded on a physical X32 and cannot be described as hardware-verified. Use a duplicate console scene, not during a live event.
 
 ## 0.4.0 features
 
@@ -33,7 +36,7 @@ Open the repository's **Actions** tab, choose the latest successful **Build Stag
 
 ## X32 EQ layout
 
-X32 input channels have a four-band parametric EQ. Mix buses, matrices and main outputs use a six-band EQ. This release's visual editor covers the **four-band input-channel EQ** only; bus/matrix/main EQ pages are not yet implemented. The six-band `.chn` file supplied separately is not interpreted by this build.
+X32 input channels have a four-band parametric EQ. Mix buses, matrices and main outputs use a six-band EQ. This release's parameter editor covers the **four-band input-channel EQ** only; bus/matrix/main controls are neutral start-state views, not full parametric EQ editors. The six-band `.chn` file supplied separately is not interpreted by this build.
 
 ## Important limitations and safety
 
