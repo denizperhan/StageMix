@@ -1,5 +1,5 @@
 #define MyAppName "StageMix Offline Editor"
-#define MyAppVersion "0.3.1"
+#define MyAppVersion "0.4.0"
 #define MyAppPublisher "StageMix"
 
 [Setup]
