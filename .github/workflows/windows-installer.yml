@@ -3,7 +3,7 @@ name: Build StageMix Windows Installer
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'feature/blank-x32-session-work']
 
 permissions:
   contents: read
