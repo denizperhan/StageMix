@@ -1,29 +1,40 @@
-# StageMix Offline Editor — Windows MVP 0.3.1
+# StageMix Offline Editor — Windows MVP 0.4.0
 
-A compact, fully offline Windows desktop prototype for opening and inspecting Behringer X32 scene (.scn) files.
+StageMix is an offline Windows desktop prototype for preparing Behringer X32 input-channel scenes without a connected console.
 
-## Download the Windows installer
+## Download
 
-Open the repository's **Actions** tab and select the latest successful **Build StageMix Windows Installer** run. Download the `StageMix-Windows-Setup` artifact from the run summary. The installer file inside is named `StageMix-Setup.exe`.
+Open the repository's **Actions** tab, choose the latest successful **Build StageMix Windows Installer** run and download the `StageMix-Windows-Setup` artifact. Extract the ZIP and run `StageMix-Setup.exe`.
 
-A push to `main` or a manual workflow dispatch starts a Windows build. The GitHub Actions build runs the unit tests before packaging.
+## 0.4.0 features
 
-## Current MVP capabilities
+- Open Behringer X32 `.scn` files.
+- Show the 32 input channels in a compact channel list.
+- Rename input channels.
+- Edit the four input-channel EQ bands using filter type, frequency, gain and Q/width controls.
+- Display a frequency-response preview calculated from the saved EQ values. The VEQ curve is an approximation in this visualizer.
+- Toggle channel EQ in/out.
+- Edit input preamp low-cut enable and frequency.
+- Edit channel dynamics enable, compressor/expander mode, Peak/RMS detector, Log/Linear envelope, threshold, ratio, knee, makeup gain, attack, hold and release.
+- Display a static compressor input/output transfer curve based on threshold, ratio and knee.
+- Preserve untouched SCN lines, including unknown command addresses.
+- Save As and read the saved file back to check byte equality.
+- Export a copy to a selected USB folder and read it back.
+- Operate locally without mixer connection, account, or internet after installation.
 
-- Open an X32 .scn file.
-- List up to 32 input channels and display channel names.
-- Inspect raw preamp, gate, dynamics, EQ, main-mix, EQ-band and bus-send command lines.
-- Rename a channel by replacing only its channel-config name token.
-- Save As a new .scn file and read it back to verify byte equality.
-- Export a copy to a user-selected USB folder and read it back.
-- Preserve unknown command lines when editing a channel name.
-- The application itself needs no account, network connection, or mixer connection.
+## X32 EQ layout
 
-## Important limitations
+X32 input channels have a four-band parametric EQ. Mix buses, matrices and main outputs use a six-band EQ. This release's visual editor covers the **four-band input-channel EQ** only; bus/matrix/main EQ pages are not yet implemented. The six-band `.chn` file supplied separately is not interpreted by this build.
 
-This is an early file-inspection prototype, **not a full X32/M32 editor**. It does not yet provide validated fader, pan, gain, EQ, dynamics, routing, FX, DCA, mute-group, show/cue or snippet editing. USB export currently writes a verified .scn copy to the selected folder; the exact X32 USB show-folder workflow has not been validated. Byte-level re-read verifies file integrity, not that a console will accept the file. Test on a backup scene and never overwrite a show file you need.
+## Important limitations and safety
 
-The CI tests use synthetic test data. Privately supplied show files and channel presets are deliberately excluded from this public repository. Before use on real hardware, perform controlled validation on the intended X32 model and firmware.
+This is an early offline editor, not a complete X32/M32 replacement for the manufacturer's editor. The current release supports X32 input-channel EQ, preamp low cut and channel dynamics editing. Fader, pan, routing, FX, DCA, mute groups, show/cue management, snippets, M32 model differences and firmware-specific validation are not yet implemented.
+
+The EQ graph is a parameter-derived visual preview, not a real-time audio analyzer. The compressor graph is a static transfer curve, not a live gain-reduction meter or audio processor. The console performs the actual audio processing when the saved scene is loaded.
+
+USB export currently writes a verified `.scn` file into the selected folder. The full X32 USB show-folder workflow has not yet been verified on hardware. Byte-level read-back verifies file integrity, not console acceptance or firmware compatibility. Test with a duplicate scene and never overwrite your only show backup. Do not load an unverified scene during a live event.
+
+The automated tests use synthetic scene data. No customer show files or channel presets are included in this repository. Real-console testing on the exact mixer model and firmware remains necessary.
 
 ## Development tests
 
@@ -33,4 +44,4 @@ python -m unittest discover -s tests -v
 
 ## Privacy
 
-Do not commit personal show files, scenes, channel presets, passwords, or console backups to this repository. Keep those files on your own computer or USB drive.
+Keep personal shows, scene files, channel presets and console backups off public repositories. Make this repository private in GitHub before adding any non-public project data.
